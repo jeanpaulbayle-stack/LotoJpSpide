@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aperçu — Tirage du Loto</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f5f5f4; color: #1c1917;
+  }
+  main { max-width: 48rem; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 2rem; min-height: 100vh; }
+  h1 { font-size: 1.875rem; font-weight: 600; margin: 0 0 .5rem; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+  p.desc { color: #57534e; margin: 0; line-height: 1.5; }
+  section { background: #fff; border: 1px solid #e7e5e4; border-radius: .75rem; padding: 1.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / .05); display: flex; flex-direction: column; gap: 1rem; }
+  .banner { background: #fef3c7; border: 1px solid #fcd34d; border-radius: .75rem; padding: .75rem 1rem; font-size: .875rem; color: #92400e; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; border-radius: .5rem; border: none; padding: .55rem 1rem; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .tirer { background: #f59e0b; color: #fff; font-weight: 700; font-size: 1.125rem; padding: .75rem 1.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+  .tirer:hover:not(:disabled) { background: #d97706; }
+  .ghost { background: transparent; border: 1px solid #d6d3d1; font-size: .875rem; }
+  .ghost:hover:not(:disabled) { background: #fafaf9; }
+  .danger { background: transparent; border: 1px solid #fecaca; color: #b91c1c; font-size: .875rem; }
+  .danger:hover:not(:disabled) { background: #fef2f2; }
+  .add { background: #292524; color: #fff; font-weight: 500; }
+  .add:hover:not(:disabled) { background: #1c1917; }
+  input { font: inherit; flex: 1; border: 1px solid #d6d3d1; border-radius: .5rem; padding: .5rem .75rem; min-width: 10rem; }
+  .balls { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .ball {
+    width: 2.75rem; height: 2.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1.125rem; color: #fff; background: #f59e0b; box-shadow: 0 1px 2px rgb(0 0 0 / .15);
+  }
+  .ball.chance { background: #e11d48; }
+  .chance-label { font-size: .875rem; color: #78716c; padding: 0 .25rem; }
+  table { width: 100%; text-align: left; font-size: .875rem; border-collapse: collapse; }
+  th { color: #78716c; font-weight: 500; border-bottom: 1px solid #e7e5e4; padding: .5rem .75rem .5rem 0; }
+  td { border-bottom: 1px solid #f5f5f4; padding: .5rem .75rem .5rem 0; }
+  .rank { border-radius: .25rem; padding: .125rem .5rem; }
+  .rank.win { background: #d1fae5; color: #065f46; }
+  .rank.lose { background: #f5f5f4; color: #78716c; }
+  ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+  ul.tight { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+  .participant { border: 1px solid #e7e5e4; border-radius: .5rem; padding: .75rem; }
+  .participant .name { font-weight: 500; }
+  .participant .count { color: #78716c; font-size: .875rem; font-weight: 400; margin-left: .5rem; }
+  .gridline { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .875rem; color: #57534e; }
+  .gridline .remove { background: none; border: none; color: #b91c1c; padding: 0; font-size: .875rem; }
+  .gridline .remove:hover { text-decoration: underline; }
+  .history { list-style: none; margin: 0; padding: 0; }
+  .history li { border-top: 1px solid #f5f5f4; }
+  .history li:first-child { border-top: none; }
+  .history button { background: none; border: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; text-align: left; }
+  .history .ball { width: 2rem; height: 2rem; font-size: .875rem; }
+  .history .selected { font-weight: 600; }
+  .muted { color: #78716c; font-size: .875rem; }
+  .error { color: #b91c1c; font-size: .875rem; }
+  .stamp { position: fixed; top: .75rem; right: .75rem; background: #1c1917; color: #fff; font-size: .75rem; border-radius: 9999px; padding: .35rem .75rem; opacity: .85; }
+</style>
+</head>
+<body>
+<div class="stamp">Aperçu statique — données factices</div>
+<main>
+  <header>
+    <h1>Tirage du Loto</h1>
+    <p class="desc">5 numéros de 1 à 49 et un numéro chance de 1 à 10, tirés au hasard. Les grilles des participants sont comparées au tirage et classées comme au Loto.</p>
+  </header>
+
+  <section>
+    <div class="row">
+      <h2>Nouveau tirage</h2>
+      <button class="tirer" id="draw">Tirer !</button>
+    </div>
+    <p class="error" id="error" hidden></p>
+    <div id="draw-panel" hidden>
+      <p class="muted" id="draw-date"></p>
+      <div class="balls" id="draw-balls"></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>Participant</th><th>Grille</th><th>Résultat</th><th>Rang</th></tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Participants et grilles</h2>
+    <form class="row" id="add-form" style="display:flex">
+      <input id="name-input" placeholder="Nom du participant" />
+      <button class="add" type="submit">Ajouter</button>
+    </form>
+    <ul class="plain" id="participants"></ul>
+    <p class="muted" id="no-participants">Aucun participant pour l'instant.</p>
+  </section>
+
+  <section>
+    <h2>Historique des tirages</h2>
+    <p class="muted" id="no-history">Aucun tirage enregistré.</p>
+    <ul class="history" id="history"></ul>
+  </section>
+</main>
+
+<script>
+  const RANKS = { "5,true": 1, "5,false": 2, "4,true": 3, "4,false": 4, "3,true": 5, "3,false": 6, "2,true": 7, "1,true": 8, "0,true": 9 };
+  const participants = []; // { id, name, grids: [{ id, numbers, chance }] }
+  const draws = []; // { id, numbers, chance, date }
+  let nextId = 1;
+  let selectedDrawId = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  const rand = (max) => Math.floor(Math.random() * max) + 1;
+
+  const drawGrid = () => {
+    const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+    const numbers = [];
+    while (numbers.length < 5) {
+      numbers.push(pool.splice(rand(pool.length) - 1, 1)[0]);
+    }
+    return { numbers: numbers.sort((a, b) => a - b), chance: rand(10) };
+  };
+
+  const ballHtml = (n, chance = false) => `<span class="ball${chance ? " chance" : ""}">${n}</span>`;
+
+  const rankLabel = (rank) => (rank === null ? "Perdu" : `Rang ${rank}`);
+
+  const dateLabel = (d) => d.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+
+  function render() {
+    $("no-participants").hidden = participants.length > 0;
+    $("participants").innerHTML = participants.map((p) => `
+      <li class="participant">
+        <div class="row">
+          <span class="name">${escapeHtml(p.name)}<span class="count">${p.grids.length} grille${p.grids.length > 1 ? "s" : ""}</span></span>
+          <span class="row" style="gap:.5rem">
+            <button class="ghost" data-add-grid="${p.id}">Grille aléatoire</button>
+            <button class="danger" data-remove-p="${p.id}">Retirer</button>
+          </span>
+        </div>
+        <ul class="tight">
+          ${p.grids.map((g) => `
+            <li class="gridline">
+              <span>${g.numbers.join(" · ")} + ${g.chance}</span>
+              <button class="remove" data-remove-grid="${g.id}">Supprimer</button>
+            </li>`).join("")}
+        </ul>
+      </li>`).join("");
+
+    $("no-history").hidden = draws.length > 0;
+    $("history").innerHTML = draws.map((d) => `
+      <li>
+        <button data-select="${d.id}" class="${d.id === selectedDrawId ? "selected" : ""}">
+          <span>${dateLabel(d.date)}</span>
+          <span class="balls">${d.numbers.map((n) => ballHtml(n)).join("")}${ballHtml(d.chance, true)}</span>
+        </button>
+      </li>`).join("");
+
+    const selected = draws.find((d) => d.id === selectedDrawId);
+    $("draw-panel").hidden = !selected;
+    if (selected) {
+      $("draw-date").textContent = `Tirage du ${dateLabel(selected.date)}`;
+      $("draw-balls").innerHTML = selected.numbers.map((n) => ballHtml(n)).join("") + `<span class="chance-label">n° chance</span>` + ballHtml(selected.chance, true);
+      const rows = [];
+      for (const p of participants) {
+        for (const g of p.grids) {
+          const matches = g.numbers.filter((n) => selected.numbers.includes(n)).length;
+          const chanceMatched = g.chance === selected.chance;
+          const rank = RANKS[`${matches},${chanceMatched}`] ?? null;
+          rows.push(`
+            <tr>
+              <td style="font-weight:500">${escapeHtml(p.name)}</td>
+              <td>${g.numbers.join(" · ")} + ${g.chance}</td>
+              <td>${matches} numéro${matches > 1 ? "s" : ""}${chanceMatched ? " + n° chance" : ""}</td>
+              <td><span class="rank ${rank === null ? "lose" : "win"}">${rankLabel(rank)}</span></td>
+            </tr>`);
+        }
+      }
+      $("results").innerHTML = rows.join("") || `<tr><td colspan="4" class="muted">Aucune grille en jeu : ajoutez des participants et des grilles pour jouer.</td></tr>`;
+    }
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function fail(message) {
+    const error = $("error");
+    error.textContent = message;
+    error.hidden = false;
+    setTimeout(() => { error.hidden = true; }, 2500);
+  }
+
+  $("draw").addEventListener("click", () => {
+    const grid = drawGrid();
+    const draw = { id: nextId++, ...grid, date: new Date() };
+    draws.unshift(draw);
+    selectedDrawId = draw.id;
+    render();
+  });
+
+  $("add-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = $("name-input").value.trim();
+    if (name === "") {
+      fail("Le nom ne peut pas être vide.");
+      return;
+    }
+    participants.push({ id: nextId++, name, grids: [] });
+    $("name-input").value = "";
+    render();
+  });
+
+  document.addEventListener("click", (event) => {
+    const target = event.target.closest("button");
+    if (!target) return;
+    if (target.dataset.addGrid) {
+      const participant = participants.find((p) => String(p.id) === target.dataset.addGrid);
+      const grid = drawGrid();
+      participant.grids.push({ id: nextId++, numbers: grid.numbers, chance: grid.chance });
+      render();
+    }
+    if (target.dataset.removeP) {
+      const index = participants.findIndex((p) => String(p.id) === target.dataset.removeP);
+      participants.splice(index, 1);
+      render();
+    }
+    if (target.dataset.removeGrid) {
+      for (const p of participants) {
+        const index = p.grids.findIndex((g) => String(g.id) === target.dataset.removeGrid);
+        if (index >= 0) { p.grids.splice(index, 1); break; }
+      }
+      render();
+    }
+    if (target.dataset.select) {
+      selectedDrawId = Number(target.dataset.select);
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
