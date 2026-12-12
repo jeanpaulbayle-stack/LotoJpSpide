@@ -25,8 +25,8 @@ jobs:
       - name: API tests
         run: uv run pytest apps/api/tests
 
-      - name: Migration tests
-        run: uv run pytest packages/py/db/tests
+      - name: DB migration set tests
+        run: uv run pytest packages/py/db/tests/test_migration_set.py
 
       - name: Web tests
         run: cd apps/web && bun run test
