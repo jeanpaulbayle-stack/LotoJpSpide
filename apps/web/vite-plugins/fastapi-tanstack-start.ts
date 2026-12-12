@@ -9,6 +9,8 @@ const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
 /**
  * Sends the dev server's `/api` requests to the FastAPI app on `:3000`, so the web app can call
  * the API same-origin under `vite dev`. The generated client's paths already start with `/api`.
+ * The proxy adds the caller token the deployed gateway sends, so the authenticated routes answer
+ * in local dev too; its value only has to be present, as the API reads no credential from it.
  *
  * Also defines `import.meta.env.SKIP_ENV_VALIDATION`, which `src/env.ts` reads, from the shell or
  * `apps/web/.env` at build time (the shell wins), so the server and browser bundles get the same
@@ -27,6 +29,7 @@ const fastapiTanstackStart: Plugin = {
         "/api": {
           target: "http://localhost:3000",
           changeOrigin: true,
+          headers: { "x-apps-token": "vite-dev" },
         },
       },
     },
