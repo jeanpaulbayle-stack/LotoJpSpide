@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
   createMemoryHistory,
@@ -82,7 +83,11 @@ const renderRoot = (
   });
 
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <RootScreensContext value={source}>{children}</RootScreensContext>
+    <RootScreensContext value={source}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        {children}
+      </QueryClientProvider>
+    </RootScreensContext>
   );
 
   render(<RouterProvider router={router} />, { wrapper });
@@ -111,17 +116,13 @@ describe("the root screens", () => {
     expect(screen.getByText("Rien ne se trouve à cette adresse.")).toBeTruthy();
   });
 
-  test("the plain starter page renders the source's eyebrow and hint, its paths left to right", async () => {
-    renderRoot(home(), french(), { locale: "fr" });
+  test("the home page renders the loto interface under the root's locale", async () => {
+    const source = french();
 
-    const file = await screen.findByText("apps/web/src/routes/index.tsx");
+    renderRoot(home(), source, { locale: "fr" });
 
-    expect(screen.getByText("Pour commencer")).toBeTruthy();
-    expect(file.tagName).toBe("CODE");
-    expect(file.getAttribute("dir")).toBe("ltr");
-    expect(file.parentElement?.textContent).toBe(
-      "Modifiez apps/web/src/routes/index.tsx ou ajoutez une route dans apps/web/src/routes/."
-    );
+    await screen.findByRole("heading", { name: "Tirage du Loto" });
+    expect(screen.getByRole("button", { name: "Tirer !" })).toBeTruthy();
   });
 
   test("with no locale on the root route, they ask for English and never resolve one", async () => {
@@ -138,19 +139,9 @@ describe("the root screens", () => {
   test("a source's own screens replace the plain ones, given the words and the paths", async () => {
     const source = french({
       NotFound: ({ texts }) => <h1>{`404 · ${texts.notFound}`}</h1>,
-      Starter: ({ texts, appName, paths }) => (
-        <h1>{`${texts.starterEyebrow} · ${appName} · ${paths.file}`}</h1>
-      ),
     });
 
     renderRoot(NotFound, source, { locale: "fr" });
     await screen.findByRole("heading", { name: "404 · Page introuvable" });
-
-    cleanup();
-    renderRoot(home(), source, { locale: "fr" });
-    // The app's name is the build's (`APP_NAME`, which an app's `.env` may set).
-    await screen.findByRole("heading", {
-      name: /^Pour commencer · .+ · apps\/web\/src\/routes\/index\.tsx$/u,
-    });
   });
 });
