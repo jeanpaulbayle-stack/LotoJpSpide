@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install workspace
+        run: bash tools/install.sh
+
+      - name: API tests
+        run: uv run pytest apps/api/tests
+
+      - name: Migration tests
+        run: uv run pytest packages/py/db/tests
+
+      - name: Web tests
+        run: cd apps/web && bun run test
+
+      - name: Build all projects
+        run: bunx nx run-many --target=build
+
+      - name: Check all projects
+        run: bunx nx run-many --target=check
